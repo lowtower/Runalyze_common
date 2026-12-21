@@ -48,6 +48,11 @@ class AbstractEnumFactoryTrait_WrongMockTester
     }
 }
 
+class AbstractEnumFactoryTrait_MockTesterWithoutEnum
+{
+    use AbstractEnumFactoryTrait;
+}
+
 class AbstractEnumFactoryTraitTest extends \PHPUnit\Framework\TestCase
 {
     public function testFoo()
@@ -76,5 +81,12 @@ class AbstractEnumFactoryTraitTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\Error::class);
 
         AbstractEnumFactoryTrait_WrongMockTester::get(AbstractEnumFactoryTrait_WrongMockTester::TEST);
+    }
+
+    public function testClassWithoutEnumMethod()
+    {
+        $this->expectException(\BadMethodCallException::class);
+
+        AbstractEnumFactoryTrait_MockTesterWithoutEnum::get('foo');
     }
 }

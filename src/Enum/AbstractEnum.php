@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of Runalyze Common.
  *
@@ -31,50 +33,44 @@ namespace Runalyze\Common\Enum;
  * </code>
  *
  * @see http://stackoverflow.com/a/254543/3449264
+ *
+ * @template-covariant TValue of int|string = int|string
  */
 abstract class AbstractEnum
 {
+    /**
+     * @var array<class-string, array<string, int|string>>
+     */
     private static array $ConstantsCache = [];
 
     /**
-     * Get all constants of called class.
+     * Get all constants of the called class that are not marked with #[NoEnum].
      *
-     * This static methods uses an internal cache to not create a reflection on every call.
+     * This static method uses an internal cache to not create a reflection on every call.
      *
-     * @return array a hash with your constants and their value
+     * @return array<string, TValue> a hash with your constants and their value
      */
     public static function getEnum(): array
     {
-        $enumClass = get_called_class();
+        $enumClass = static::class;
 
-        if (!isset(self::$ConstantsCache[$enumClass])) {
+        if (! isset(self::$ConstantsCache[$enumClass])) {
             $reflect = new \ReflectionClass($enumClass);
-            $constants = $reflect->getConstants();
-            $filteredConstants = [];
+            $constants = [];
 
-            foreach ($constants as $name => $value) {
-                $constReflector = $reflect->getReflectionConstant($name);
-
-                if ($constReflector && !$constReflector->getAttributes(NoEnum::class)) {
-                    $filteredConstants[$name] = $value;
+            foreach ($reflect->getReflectionConstants() as $constant) {
+                if ($constant->getAttributes(NoEnum::class) === []) {
+                    $constants[$constant->getName()] = $constant->getValue();
                 }
             }
 
-            self::$ConstantsCache[$enumClass] = $filteredConstants;
+            self::$ConstantsCache[$enumClass] = $constants;
         }
 
         return self::$ConstantsCache[$enumClass];
     }
 
-    /**
-     * Checks whether a constant is valid.
-     *
-     * @param string $name   name of the constant
-     * @param bool   $strict whether to make a case sensitive check
-     *
-     * @return bool the result of the test
-     */
-    public static function isValidName($name, bool $strict = false): bool
+    public static function isValidName(string $name, bool $strict = false): bool
     {
         $constants = self::getEnum();
 
@@ -87,15 +83,7 @@ abstract class AbstractEnum
         return in_array(strtolower($name), $keys, true);
     }
 
-    /**
-     * Checks whether a value is defined.
-     *
-     * @param int|string $value  the value to test
-     * @param bool       $strict check the types of the value in the values
-     *
-     * @return bool the result of the test
-     */
-    public static function isValidValue($value, bool $strict = true): bool
+    public static function isValidValue(int|string $value, bool $strict = true): bool
     {
         $values = array_values(self::getEnum());
 

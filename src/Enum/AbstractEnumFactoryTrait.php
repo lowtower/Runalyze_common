@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of Runalyze Common.
  *
@@ -11,50 +13,54 @@
 
 namespace Runalyze\Common\Enum;
 
+/**
+ * @template TInstance of object
+ */
 trait AbstractEnumFactoryTrait
 {
+    /**
+     * @var array<int|string, string>|null
+     */
     private static ?array $ClassNames = null;
+
     private static string $Namespace = '';
 
     /**
-     * Get object.
-     * @param  int|string $enum from internal enum
-     * @return object
+     * @param int|string $enum from internal enum
+     * @return TInstance
      *
      * @throws \InvalidArgumentException
      */
-    public static function get($enum)
+    public static function get(int|string $enum): object
     {
-        if (null === self::$ClassNames) {
+        if (self::$ClassNames === null) {
             self::generateNamespace();
             self::generateClassNamesArray();
         }
 
-        if (!isset(self::$ClassNames[$enum])) {
-            throw new \InvalidArgumentException('Invalid enum "'.$enum.'".');
+        if (! isset(self::$ClassNames[$enum])) {
+            throw new \InvalidArgumentException('Invalid enum "' . $enum . '".');
         }
 
-        $className = self::$Namespace.'\\'.self::$ClassNames[$enum];
+        $className = self::$Namespace . '\\' . self::$ClassNames[$enum];
 
         return new $className();
     }
 
     private static function generateNamespace(): void
     {
-        self::$Namespace = substr(get_called_class(), 0, strrpos(get_called_class(), '\\'));
+        self::$Namespace = substr(static::class, 0, (int) strrpos(static::class, '\\'));
     }
 
     /**
-     * @throws \Exception
+     * @throws \BadMethodCallException
      */
     private static function generateClassNamesArray(): void
     {
-        if (!method_exists(get_called_class(), 'getEnum')) {
+        if (! method_exists(static::class, 'getEnum')) {
             throw new \BadMethodCallException('Classes using this trait must have static method getEnum().');
         }
 
-        self::$ClassNames = array_map(function ($v) {
-            return str_replace(' ', '', ucwords(strtolower(str_replace('_', ' ', $v))));
-        }, array_flip(self::getEnum()));
+        self::$ClassNames = array_map(fn ($v): string => str_replace(' ', '', ucwords(strtolower(str_replace('_', ' ', $v)))), array_flip(self::getEnum()));
     }
 }

@@ -25,6 +25,12 @@ class AbstractEnum_MockTester extends AbstractEnum
     const SATURDAY = 6;
 }
 
+class AbstractEnum_OtherMockTester extends AbstractEnum
+{
+    const RED = 'red';
+    const GREEN = 'green';
+}
+
 class AbstractEnumTest extends \PHPUnit\Framework\TestCase
 {
     public function testEnumeration()
@@ -58,5 +64,21 @@ class AbstractEnumTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse(AbstractEnum_MockTester::isValidValue(7));
 
         $this->assertTrue(AbstractEnum_MockTester::isValidValue(2));
+    }
+
+    public function testEnumerationsAreNotSharedBetweenClasses()
+    {
+        AbstractEnum_MockTester::getEnum();
+
+        $this->assertSame([
+            'RED' => 'red',
+            'GREEN' => 'green',
+        ], AbstractEnum_OtherMockTester::getEnum());
+    }
+
+    public function testValuesCanBeComparedLoosely()
+    {
+        $this->assertFalse(AbstractEnum_MockTester::isValidValue('1'));
+        $this->assertTrue(AbstractEnum_MockTester::isValidValue('1', false));
     }
 }
